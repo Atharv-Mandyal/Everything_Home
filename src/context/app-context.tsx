@@ -78,18 +78,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setAiSuggestions(suggestions);
       } catch (error) {
         console.error('AI suggestion error:', error);
-        // Do not show a toast for this, as it can be noisy.
       }
     });
   }, []);
 
   useEffect(() => {
     const handler = setTimeout(() => {
-      if (inventory.length > 0) {
-        getSuggestions(inventory);
-      } else {
-        setAiSuggestions([]);
-      }
+      getSuggestions(inventory);
     }, 1500); // Debounce suggestions
 
     return () => {
