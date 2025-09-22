@@ -62,14 +62,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [isArSummaryLoading, startArSummaryTransition] = useTransition();
   const { toast } = useToast();
   const suggestionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  
+  const isFetchingSuggestions = useRef(false);
+
   const getSuggestions = useCallback((currentInventory: InventoryItem[]) => {
     if (suggestionTimeoutRef.current) {
       clearTimeout(suggestionTimeoutRef.current);
     }
     
     suggestionTimeoutRef.current = setTimeout(() => {
-      if (currentInventory.length === 0) return;
+      if (currentInventory.length === 0 || isFetchingSuggestions.current) return;
+      isFetchingSuggestions.current = true;
       startSuggestionsTransition(async () => {
         try {
           const inventoryString = currentInventory.map(item => item.name).join(', ');
@@ -83,9 +85,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
               title: "AI Error",
               description: "Could not fetch suggestions.",
           });
+        } finally {
+            isFetchingSuggestions.current = false;
         }
       });
-    }, 500);
+    }, 1000);
   }, [toast]);
 
   const addInventoryItem = useCallback((name: string, quantity = 1) => {
