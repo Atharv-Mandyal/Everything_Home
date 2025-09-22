@@ -310,7 +310,7 @@ export default function TaskManager() {
                 {isClient && reminders.length > 0 ? (
                   reminders.sort((a,b) => a.date.getTime() - b.date.getTime()).map(item => <TaskItem key={item.id} item={item} onToggle={toggleReminder} onDelete={deleteReminder} />)
                 ) : (
-                  <p className="text-muted-foreground text-center py-8">No reminders yet.</p>
+                   isClient && <p className="text-muted-foreground text-center py-8">No reminders yet.</p>
                 )}
               </div>
             </TabsContent>
@@ -335,7 +335,7 @@ export default function TaskManager() {
                 {isClient && serviceAlerts.length > 0 ? (
                   serviceAlerts.sort((a,b) => a.date.getTime() - b.date.getTime()).map(item => <TaskItem key={item.id} item={item} onToggle={toggleServiceAlert} onDelete={deleteServiceAlert} />)
                 ) : (
-                  <p className="text-muted-foreground text-center py-8">No service alerts yet.</p>
+                  isClient && <p className="text-muted-foreground text-center py-8">No service alerts yet.</p>
                 )}
               </div>
             </TabsContent>
