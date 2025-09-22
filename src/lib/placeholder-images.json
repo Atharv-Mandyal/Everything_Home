@@ -1,3 +1,10 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-image",
+      "description": "A modern, smart home interior with augmented reality overlays.",
+      "imageUrl": "https://picsum.photos/seed/h0m3/1200/800",
+      "imageHint": "smart home"
+    }
+  ]
 }
