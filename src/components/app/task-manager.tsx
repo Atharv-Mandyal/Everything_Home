@@ -63,7 +63,7 @@ function AddReminderForm({ setOpen }: { setOpen: (open: boolean) => void }) {
   function onSubmit(values: z.infer<typeof reminderSchema>) {
     addReminder(values);
     setOpen(false);
-    form.reset({title: ""});
+    form.reset();
   }
 
   return (

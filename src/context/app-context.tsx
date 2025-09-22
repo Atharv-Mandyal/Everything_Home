@@ -6,7 +6,7 @@ import {
   useState,
   useCallback,
   type ReactNode,
-  useEffect,
+  useRef,
   useTransition,
 } from 'react';
 import type { InventoryItem, Reminder, ServiceAlert } from '@/lib/types';
@@ -61,24 +61,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [isSuggestionsLoading, startSuggestionsTransition] = useTransition();
   const [isArSummaryLoading, startArSummaryTransition] = useTransition();
   const { toast } = useToast();
+  const suggestionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   
   const getSuggestions = useCallback((currentInventory: InventoryItem[]) => {
-    if (currentInventory.length === 0) return;
-    startSuggestionsTransition(async () => {
-      try {
-        const inventoryString = currentInventory.map(item => item.name).join(', ');
-        const result = await suggestMissingItems({ inventory: inventoryString });
-        const suggestions = result.suggestions.split(',').map(s => s.trim()).filter(s => s);
-        setAiSuggestions(suggestions);
-      } catch (error) {
-        console.error('AI suggestion error:', error);
-        toast({
-            variant: "destructive",
-            title: "AI Error",
-            description: "Could not fetch suggestions.",
-        });
-      }
-    });
+    if (suggestionTimeoutRef.current) {
+      clearTimeout(suggestionTimeoutRef.current);
+    }
+    
+    suggestionTimeoutRef.current = setTimeout(() => {
+      if (currentInventory.length === 0) return;
+      startSuggestionsTransition(async () => {
+        try {
+          const inventoryString = currentInventory.map(item => item.name).join(', ');
+          const result = await suggestMissingItems({ inventory: inventoryString });
+          const suggestions = result.suggestions.split(',').map(s => s.trim()).filter(s => s);
+          setAiSuggestions(suggestions);
+        } catch (error) {
+          console.error('AI suggestion error:', error);
+          toast({
+              variant: "destructive",
+              title: "AI Error",
+              description: "Could not fetch suggestions.",
+          });
+        }
+      });
+    }, 500);
   }, [toast]);
 
   const addInventoryItem = useCallback((name: string, quantity = 1) => {
@@ -113,12 +120,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (newQuantity <= 0) {
       deleteInventoryItem(id);
     } else {
-      setInventory(prev => prev.map(item => (item.id === id ? { ...item, quantity: newQuantity } : item)));
+      setInventory(prev => {
+        const newInventory = prev.map(item => (item.id === id ? { ...item, quantity: newQuantity } : item));
+        getSuggestions(newInventory);
+        return newInventory;
+      });
     }
   };
 
   const deleteInventoryItem = (id: string) => {
-    setInventory(prev => prev.filter(item => item.id !== id));
+    setInventory(prev => {
+      const newInventory = prev.filter(item => item.id !== id);
+      getSuggestions(newInventory);
+      return newInventory;
+    });
   };
 
   const addReminder = (reminder: Omit<Reminder, 'id' | 'completed'>) => {
@@ -169,6 +184,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [inventory, reminders, serviceAlerts, toast]);
 
   const clearSuggestions = () => {
+    if (suggestionTimeoutRef.current) {
+      clearTimeout(suggestionTimeoutRef.current);
+    }
     setAiSuggestions([]);
   };
 
