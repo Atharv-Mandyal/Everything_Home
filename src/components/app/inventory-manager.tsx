@@ -16,6 +16,7 @@ import {
   Lightbulb,
   Loader2,
   X,
+  VideoOff,
 } from 'lucide-react';
 import { useAppContext } from '@/context/app-context';
 import {
@@ -26,8 +27,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { useToast } from '@/hooks/use-toast';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 function AiSuggestions() {
   const { aiSuggestions, isSuggestionsLoading, addInventoryItem, clearSuggestions } = useAppContext();
@@ -82,10 +85,95 @@ function AiSuggestions() {
   );
 }
 
+function ARScanner() {
+  const { scanNewItem } = useAppContext();
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const getCameraPermission = async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setHasCameraPermission(false);
+        toast({
+          variant: 'destructive',
+          title: 'Camera Not Supported',
+          description: 'Your browser does not support camera access.',
+        });
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        setHasCameraPermission(true);
+
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      } catch (error) {
+        console.error('Error accessing camera:', error);
+        setHasCameraPermission(false);
+        toast({
+          variant: 'destructive',
+          title: 'Camera Access Denied',
+          description: 'Please enable camera permissions in your browser settings to use this feature.',
+        });
+      }
+    };
+
+    getCameraPermission();
+    
+    return () => {
+        if (videoRef.current && videoRef.current.srcObject) {
+            const stream = videoRef.current.srcObject as MediaStream;
+            stream.getTracks().forEach(track => track.stop());
+        }
+    }
+  }, [toast]);
+
+  return (
+    <Card className="text-center shadow-lg hover:shadow-xl transition-shadow duration-300">
+      <CardHeader>
+        <CardTitle>AR Inventory Scanner</CardTitle>
+        <CardDescription>
+          Use your device to scan and add items.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="w-full aspect-square rounded-lg bg-secondary/50 flex items-center justify-center mb-4 relative overflow-hidden">
+            <video ref={videoRef} className="absolute top-0 left-0 w-full h-full object-cover" autoPlay muted playsInline />
+            {hasCameraPermission === false && (
+                <div className="z-10 flex flex-col items-center text-destructive">
+                    <VideoOff className="w-24 h-24" />
+                    <p className="mt-2 font-semibold">Camera Not Available</p>
+                </div>
+            )}
+            {hasCameraPermission === true && (
+                 <div className="absolute inset-0 flex items-center justify-center">
+                    <ScanLine className="w-24 h-24 text-white/70 animate-pulse" />
+                </div>
+            )}
+        </div>
+        <Button size="lg" className="w-full" onClick={scanNewItem} disabled={!hasCameraPermission}>
+          <ScanLine className="mr-2 h-4 w-4" />
+          Scan New Item
+        </Button>
+         {hasCameraPermission === false && (
+            <Alert variant="destructive" className="mt-4 text-left">
+              <AlertTitle>Camera Access Required</AlertTitle>
+              <AlertDescription>
+                Please allow camera access to use this feature.
+              </AlertDescription>
+            </Alert>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function InventoryManager() {
   const {
     inventory,
-    scanNewItem,
     updateInventoryQuantity,
     deleteInventoryItem,
   } = useAppContext();
@@ -93,23 +181,7 @@ export default function InventoryManager() {
   return (
     <section id="inventory" className="grid md:grid-cols-3 gap-8 items-start">
       <div className="md:col-span-1 flex flex-col gap-8">
-        <Card className="text-center shadow-lg hover:shadow-xl transition-shadow duration-300">
-          <CardHeader>
-            <CardTitle>AR Inventory Scanner</CardTitle>
-            <CardDescription>
-              Use your device to scan and add items.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="w-full aspect-square rounded-lg bg-secondary/50 flex items-center justify-center mb-4">
-              <ScanLine className="w-24 h-24 text-primary/70" />
-            </div>
-            <Button size="lg" className="w-full" onClick={scanNewItem}>
-              <ScanLine className="mr-2 h-4 w-4" />
-              Scan New Item
-            </Button>
-          </CardContent>
-        </Card>
+        <ARScanner />
       </div>
 
       <div className="md:col-span-2">
