@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -62,8 +63,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [isArSummaryLoading, startArSummaryTransition] = useTransition();
   const { toast } = useToast();
   const suggestionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const arSummaryCooldownRef = useRef(false);
   const isFetchingSuggestions = useRef(false);
-  const isFetchingArSummary = useRef(false);
 
   const getSuggestions = useCallback((currentInventory: InventoryItem[]) => {
     if (suggestionTimeoutRef.current) {
@@ -72,6 +73,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     
     suggestionTimeoutRef.current = setTimeout(() => {
       if (currentInventory.length === 0 || isFetchingSuggestions.current) return;
+      
       isFetchingSuggestions.current = true;
       startSuggestionsTransition(async () => {
         try {
@@ -94,9 +96,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   const addInventoryItem = useCallback((name: string, quantity = 1) => {
+    let newInventory: InventoryItem[] = [];
     setInventory(prev => {
         const existingItem = prev.find(item => item.name.toLowerCase() === name.toLowerCase());
-        let newInventory: InventoryItem[];
         if (existingItem) {
           newInventory = prev.map(item =>
             item.id === existingItem.id ? { ...item, quantity: item.quantity + quantity } : item
@@ -104,9 +106,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         } else {
           newInventory = [...prev, { id: crypto.randomUUID(), name, quantity }];
         }
-        getSuggestions(newInventory);
         return newInventory;
     });
+    getSuggestions(newInventory);
     toast({ title: "Item Added", description: `${name} has been added to your inventory.` });
   }, [getSuggestions, toast]);
 
@@ -125,20 +127,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (newQuantity <= 0) {
       deleteInventoryItem(id);
     } else {
+      let newInventory: InventoryItem[] = [];
       setInventory(prev => {
-        const newInventory = prev.map(item => (item.id === id ? { ...item, quantity: newQuantity } : item));
-        getSuggestions(newInventory);
+        newInventory = prev.map(item => (item.id === id ? { ...item, quantity: newQuantity } : item));
         return newInventory;
       });
+      getSuggestions(newInventory);
     }
   };
 
   const deleteInventoryItem = (id: string) => {
+    let newInventory: InventoryItem[] = [];
     setInventory(prev => {
-      const newInventory = prev.filter(item => item.id !== id);
-      getSuggestions(newInventory);
+      newInventory = prev.filter(item => item.id !== id);
       return newInventory;
     });
+    getSuggestions(newInventory);
   };
 
   const addReminder = (reminder: Omit<Reminder, 'id' | 'completed'>) => {
@@ -166,8 +170,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
   
   const getArSummary = useCallback(async () => {
-    if (isFetchingArSummary.current) return;
-    isFetchingArSummary.current = true;
+    if (arSummaryCooldownRef.current) return;
+    
+    arSummaryCooldownRef.current = true;
     startArSummaryTransition(async () => {
       try {
         const inventoryString = inventory.map(item => `${item.name} (x${item.quantity})`).join(', ') || 'empty';
@@ -184,10 +189,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         toast({
             variant: "destructive",
             title: "AI Error",
-            description: "Could not generate AR summary.",
+            description: "Could not generate AR summary. Please try again in a moment.",
         });
       } finally {
-        setTimeout(() => { isFetchingArSummary.current = false; }, 2000);
+        setTimeout(() => { arSummaryCooldownRef.current = false; }, 5000);
       }
     });
   }, [inventory, reminders, serviceAlerts, toast]);
@@ -217,7 +222,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     addServiceAlert,
     toggleServiceAlert,
     deleteServiceAlert,
-
     getArSummary,
     clearSuggestions,
   };
