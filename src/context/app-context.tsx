@@ -63,6 +63,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const suggestionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isFetchingSuggestions = useRef(false);
+  const isFetchingArSummary = useRef(false);
 
   const getSuggestions = useCallback((currentInventory: InventoryItem[]) => {
     if (suggestionTimeoutRef.current) {
@@ -165,6 +166,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
   
   const getArSummary = useCallback(async () => {
+    if (isFetchingArSummary.current) return;
+    isFetchingArSummary.current = true;
     startArSummaryTransition(async () => {
       try {
         const inventoryString = inventory.map(item => `${item.name} (x${item.quantity})`).join(', ') || 'empty';
@@ -183,6 +186,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
             title: "AI Error",
             description: "Could not generate AR summary.",
         });
+      } finally {
+        setTimeout(() => { isFetchingArSummary.current = false; }, 2000);
       }
     });
   }, [inventory, reminders, serviceAlerts, toast]);
