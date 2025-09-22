@@ -82,18 +82,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   const addInventoryItem = useCallback((name: string, quantity = 1) => {
-    let newInventory: InventoryItem[];
     setInventory(prev => {
-      const existingItem = prev.find(item => item.name.toLowerCase() === name.toLowerCase());
-      if (existingItem) {
-        newInventory = prev.map(item =>
-          item.id === existingItem.id ? { ...item, quantity: item.quantity + quantity } : item
-        );
-      } else {
-        newInventory = [...prev, { id: crypto.randomUUID(), name, quantity }];
-      }
-      getSuggestions(newInventory);
-      return newInventory;
+        const existingItem = prev.find(item => item.name.toLowerCase() === name.toLowerCase());
+        let newInventory: InventoryItem[];
+        if (existingItem) {
+          newInventory = prev.map(item =>
+            item.id === existingItem.id ? { ...item, quantity: item.quantity + quantity } : item
+          );
+        } else {
+          newInventory = [...prev, { id: crypto.randomUUID(), name, quantity }];
+        }
+        getSuggestions(newInventory);
+        return newInventory;
     });
     toast({ title: "Item Added", description: `${name} has been added to your inventory.` });
   }, [getSuggestions, toast]);
