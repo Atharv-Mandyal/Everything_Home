@@ -106,9 +106,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         } else {
           newInventory = [...prev, { id: crypto.randomUUID(), name, quantity }];
         }
+        getSuggestions(newInventory);
         return newInventory;
     });
-    getSuggestions(newInventory);
     toast({ title: "Item Added", description: `${name} has been added to your inventory.` });
   }, [getSuggestions, toast]);
 
@@ -130,9 +130,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       let newInventory: InventoryItem[] = [];
       setInventory(prev => {
         newInventory = prev.map(item => (item.id === id ? { ...item, quantity: newQuantity } : item));
+        getSuggestions(newInventory);
         return newInventory;
       });
-      getSuggestions(newInventory);
     }
   };
 
@@ -140,9 +140,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     let newInventory: InventoryItem[] = [];
     setInventory(prev => {
       newInventory = prev.filter(item => item.id !== id);
+      getSuggestions(newInventory);
       return newInventory;
     });
-    getSuggestions(newInventory);
   };
 
   const addReminder = (reminder: Omit<Reminder, 'id' | 'completed'>) => {
