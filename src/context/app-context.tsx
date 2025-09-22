@@ -82,9 +82,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [toast]);
 
   const addInventoryItem = useCallback((name: string, quantity = 1) => {
+    let newInventory: InventoryItem[];
     setInventory(prev => {
       const existingItem = prev.find(item => item.name.toLowerCase() === name.toLowerCase());
-      let newInventory;
       if (existingItem) {
         newInventory = prev.map(item =>
           item.id === existingItem.id ? { ...item, quantity: item.quantity + quantity } : item
