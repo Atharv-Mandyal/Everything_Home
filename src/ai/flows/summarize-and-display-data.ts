@@ -30,6 +30,7 @@ const prompt = ai.definePrompt({
   name: 'summarizeAndDisplayDataPrompt',
   input: {schema: SummarizeAndDisplayDataInputSchema},
   output: {schema: SummarizeAndDisplayDataOutputSchema},
+  model: 'googleai/gemini-2.5-flash-preview',
   prompt: `You are an AI assistant that summarizes inventory and alerts for display in augmented reality.
 
   Summarize the following information in a concise and easy-to-understand format, suitable for displaying in AR. Prioritize the most important information and keep the summary brief.

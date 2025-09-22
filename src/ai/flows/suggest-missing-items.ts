@@ -33,6 +33,7 @@ const prompt = ai.definePrompt({
   name: 'suggestMissingItemsPrompt',
   input: {schema: SuggestMissingItemsInputSchema},
   output: {schema: SuggestMissingItemsOutputSchema},
+  model: 'googleai/gemini-2.5-flash-preview',
   prompt: `You are a helpful assistant designed to suggest related or missing items based on a user's current inventory.
 
   Given the following inventory, suggest items that the user might want to add to their list. Respond as a comma separated list of items.
