@@ -92,11 +92,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const handler = setTimeout(() => {
-      getSuggestions(inventory);
-    }, 1500); 
+        getSuggestions(inventory);
+    }, 1500);
 
     return () => {
-      clearTimeout(handler);
+        clearTimeout(handler);
     };
   }, [inventory, getSuggestions]);
 
