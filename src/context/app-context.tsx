@@ -62,11 +62,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [arSummary, setArSummary] = useState<string>('');
   const [isSuggestionsLoading, startSuggestionsTransition] = useTransition();
   const [isArSummaryLoading, startArSummaryTransition] = useTransition();
+  const arSummaryCooldownRef = useRef(false);
   const { toast } = useToast();
   
   const getSuggestions = useCallback((currentInventory: InventoryItem[]) => {
     startSuggestionsTransition(async () => {
-      if (currentInventory.length === 0) return;
+      if (currentInventory.length === 0) {
+        setAiSuggestions([]);
+        return;
+      };
       try {
         const inventoryString = currentInventory.map(item => item.name).join(', ');
         const result = await suggestMissingItems({ inventory: inventoryString });
@@ -74,6 +78,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setAiSuggestions(suggestions);
       } catch (error) {
         console.error('AI suggestion error:', error);
+        // Do not show a toast for this, as it can be noisy.
       }
     });
   }, []);
@@ -156,6 +161,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
   
   const getArSummary = useCallback(async () => {
+    if (arSummaryCooldownRef.current) {
+        toast({
+            variant: "destructive",
+            title: "AI In Cooldown",
+            description: "Please wait a moment before generating a new summary.",
+        });
+        return;
+    }
+    arSummaryCooldownRef.current = true;
     startArSummaryTransition(async () => {
       try {
         const inventoryString = inventory.map(item => `${item.name} (x${item.quantity})`).join(', ') || 'empty';
@@ -174,6 +188,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
             title: "AI Error",
             description: "Could not generate AR summary. Please try again in a moment.",
         });
+      } finally {
+        setTimeout(() => {
+            arSummaryCooldownRef.current = false;
+        }, 5000); // 5 second cooldown
       }
     });
   }, [inventory, reminders, serviceAlerts, toast]);
