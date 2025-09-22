@@ -63,12 +63,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [isSuggestionsLoading, startSuggestionsTransition] = useTransition();
   const [isArSummaryLoading, startArSummaryTransition] = useTransition();
   const arSummaryCooldownRef = useRef(false);
+  const suggestionRequestActiveRef = useRef(false);
   const { toast } = useToast();
-  
+
   const getSuggestions = useCallback((currentInventory: InventoryItem[]) => {
+    if (suggestionRequestActiveRef.current) {
+        return;
+    }
+    suggestionRequestActiveRef.current = true;
     startSuggestionsTransition(async () => {
       if (currentInventory.length === 0) {
         setAiSuggestions([]);
+        suggestionRequestActiveRef.current = false;
         return;
       };
       try {
@@ -78,6 +84,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setAiSuggestions(suggestions);
       } catch (error) {
         console.error('AI suggestion error:', error);
+      } finally {
+        suggestionRequestActiveRef.current = false;
       }
     });
   }, []);
@@ -85,7 +93,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const handler = setTimeout(() => {
       getSuggestions(inventory);
-    }, 1500); // Debounce suggestions
+    }, 1500); 
 
     return () => {
       clearTimeout(handler);
