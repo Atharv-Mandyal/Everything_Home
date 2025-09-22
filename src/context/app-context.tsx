@@ -72,18 +72,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     suggestionRequestActiveRef.current = true;
     startSuggestionsTransition(async () => {
-      if (currentInventory.length === 0) {
-        setAiSuggestions([]);
-        suggestionRequestActiveRef.current = false;
-        return;
-      };
       try {
+        if (currentInventory.length === 0) {
+          setAiSuggestions([]);
+          return;
+        };
         const inventoryString = currentInventory.map(item => item.name).join(', ');
         const result = await suggestMissingItems({ inventory: inventoryString });
         const suggestions = result.suggestions.split(',').map(s => s.trim()).filter(s => s);
         setAiSuggestions(suggestions);
       } catch (error) {
         console.error('AI suggestion error:', error);
+        // Do not show a toast for this error as it can be spammy
       } finally {
         suggestionRequestActiveRef.current = false;
       }
