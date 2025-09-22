@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -58,6 +59,9 @@ function AddReminderForm({ setOpen }: { setOpen: (open: boolean) => void }) {
   const { addReminder } = useAppContext();
   const form = useForm<z.infer<typeof reminderSchema>>({
     resolver: zodResolver(reminderSchema),
+    defaultValues: {
+      title: "",
+    }
   });
 
   function onSubmit(values: z.infer<typeof reminderSchema>) {
@@ -111,7 +115,9 @@ function AddReminderForm({ setOpen }: { setOpen: (open: boolean) => void }) {
                   <Calendar
                     mode="single"
                     selected={field.value}
-                    onSelect={field.onChange}
+                    onSelect={(date) => {
+                      field.onChange(date);
+                    }}
                     initialFocus
                   />
                 </PopoverContent>

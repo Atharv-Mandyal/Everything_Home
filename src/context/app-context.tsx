@@ -9,6 +9,7 @@ import {
   type ReactNode,
   useRef,
   useTransition,
+  useEffect,
 } from 'react';
 import type { InventoryItem, Reminder, ServiceAlert } from '@/lib/types';
 import { sampleItemsToScan } from '@/lib/data';
@@ -62,50 +63,48 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [isSuggestionsLoading, startSuggestionsTransition] = useTransition();
   const [isArSummaryLoading, startArSummaryTransition] = useTransition();
   const { toast } = useToast();
-  const suggestionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const arSummaryCooldownRef = useRef(false);
-  const isFetchingSuggestions = useRef(false);
-
+  
   const getSuggestions = useCallback((currentInventory: InventoryItem[]) => {
-    if (suggestionTimeoutRef.current) {
-      clearTimeout(suggestionTimeoutRef.current);
-    }
-    
-    suggestionTimeoutRef.current = setTimeout(() => {
-      if (currentInventory.length === 0 || isFetchingSuggestions.current) return;
-      
-      isFetchingSuggestions.current = true;
-      startSuggestionsTransition(async () => {
-        try {
-          const inventoryString = currentInventory.map(item => item.name).join(', ');
-          const result = await suggestMissingItems({ inventory: inventoryString });
-          const suggestions = result.suggestions.split(',').map(s => s.trim()).filter(s => s);
-          setAiSuggestions(suggestions);
-        } catch (error) {
-          console.error('AI suggestion error:', error);
-        } finally {
-            isFetchingSuggestions.current = false;
-        }
-      });
-    }, 1500);
+    startSuggestionsTransition(async () => {
+      if (currentInventory.length === 0) return;
+      try {
+        const inventoryString = currentInventory.map(item => item.name).join(', ');
+        const result = await suggestMissingItems({ inventory: inventoryString });
+        const suggestions = result.suggestions.split(',').map(s => s.trim()).filter(s => s);
+        setAiSuggestions(suggestions);
+      } catch (error) {
+        console.error('AI suggestion error:', error);
+      }
+    });
   }, []);
 
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      if (inventory.length > 0) {
+        getSuggestions(inventory);
+      } else {
+        setAiSuggestions([]);
+      }
+    }, 1500); // Debounce suggestions
+
+    return () => {
+      clearTimeout(handler);
+    };
+  }, [inventory, getSuggestions]);
+
   const addInventoryItem = useCallback((name: string, quantity = 1) => {
-    let newInventory: InventoryItem[] = [];
     setInventory(prev => {
         const existingItem = prev.find(item => item.name.toLowerCase() === name.toLowerCase());
         if (existingItem) {
-          newInventory = prev.map(item =>
+          return prev.map(item =>
             item.id === existingItem.id ? { ...item, quantity: item.quantity + quantity } : item
           );
         } else {
-          newInventory = [...prev, { id: crypto.randomUUID(), name, quantity }];
+          return [...prev, { id: crypto.randomUUID(), name, quantity }];
         }
-        getSuggestions(newInventory);
-        return newInventory;
     });
     toast({ title: "Item Added", description: `${name} has been added to your inventory.` });
-  }, [getSuggestions, toast]);
+  }, [toast]);
 
   const scanNewItem = useCallback(() => {
     const currentItemNames = inventory.map(item => item.name);
@@ -122,22 +121,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (newQuantity <= 0) {
       deleteInventoryItem(id);
     } else {
-      let newInventory: InventoryItem[] = [];
       setInventory(prev => {
-        newInventory = prev.map(item => (item.id === id ? { ...item, quantity: newQuantity } : item));
-        getSuggestions(newInventory);
-        return newInventory;
+        return prev.map(item => (item.id === id ? { ...item, quantity: newQuantity } : item));
       });
     }
   };
 
   const deleteInventoryItem = (id: string) => {
-    let newInventory: InventoryItem[] = [];
-    setInventory(prev => {
-      newInventory = prev.filter(item => item.id !== id);
-      getSuggestions(newInventory);
-      return newInventory;
-    });
+    setInventory(prev => prev.filter(item => item.id !== id));
   };
 
   const addReminder = (reminder: Omit<Reminder, 'id' | 'completed'>) => {
@@ -165,16 +156,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
   
   const getArSummary = useCallback(async () => {
-    if (arSummaryCooldownRef.current) {
-        toast({
-            variant: "destructive",
-            title: "Curb your enthusiasm!",
-            description: "Please wait a moment before generating another summary.",
-        });
-        return;
-    }
-    
-    arSummaryCooldownRef.current = true;
     startArSummaryTransition(async () => {
       try {
         const inventoryString = inventory.map(item => `${item.name} (x${item.quantity})`).join(', ') || 'empty';
@@ -193,16 +174,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
             title: "AI Error",
             description: "Could not generate AR summary. Please try again in a moment.",
         });
-      } finally {
-        setTimeout(() => { arSummaryCooldownRef.current = false; }, 5000); // 5 second cooldown
       }
     });
   }, [inventory, reminders, serviceAlerts, toast]);
 
   const clearSuggestions = () => {
-    if (suggestionTimeoutRef.current) {
-      clearTimeout(suggestionTimeoutRef.current);
-    }
     setAiSuggestions([]);
   };
 
