@@ -83,17 +83,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
           setAiSuggestions(suggestions);
         } catch (error) {
           console.error('AI suggestion error:', error);
-          toast({
-              variant: "destructive",
-              title: "AI Error",
-              description: "Could not fetch suggestions.",
-          });
         } finally {
             isFetchingSuggestions.current = false;
         }
       });
-    }, 1000);
-  }, [toast]);
+    }, 1500);
+  }, []);
 
   const addInventoryItem = useCallback((name: string, quantity = 1) => {
     let newInventory: InventoryItem[] = [];
@@ -170,7 +165,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
   
   const getArSummary = useCallback(async () => {
-    if (arSummaryCooldownRef.current) return;
+    if (arSummaryCooldownRef.current) {
+        toast({
+            variant: "destructive",
+            title: "Curb your enthusiasm!",
+            description: "Please wait a moment before generating another summary.",
+        });
+        return;
+    }
     
     arSummaryCooldownRef.current = true;
     startArSummaryTransition(async () => {
@@ -185,14 +187,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setArSummary(result.summary);
       } catch (error) {
         console.error('AR summary error:', error);
-        setArSummary('Could not generate AR summary at this time.');
+        setArSummary('Could not generate AR summary. You may have hit the API rate limit. Please try again in a moment.');
         toast({
             variant: "destructive",
             title: "AI Error",
             description: "Could not generate AR summary. Please try again in a moment.",
         });
       } finally {
-        setTimeout(() => { arSummaryCooldownRef.current = false; }, 5000);
+        setTimeout(() => { arSummaryCooldownRef.current = false; }, 5000); // 5 second cooldown
       }
     });
   }, [inventory, reminders, serviceAlerts, toast]);
