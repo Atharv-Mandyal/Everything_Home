@@ -45,7 +45,7 @@ import {
   SelectValue,
 } from '../ui/select';
 import { serviceAlertOptions } from '@/lib/data';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { Reminder, ServiceAlert } from '@/lib/types';
 import { Checkbox } from '../ui/checkbox';
 
@@ -234,6 +234,11 @@ const TaskItem = ({ item, onToggle, onDelete }: { item: Reminder | ServiceAlert,
     const isReminder = 'title' in item;
     const title = isReminder ? item.title : item.service;
     const Icon = !isReminder ? serviceAlertOptions.find(opt => opt.label === item.service)?.icon : null;
+    const [isClient, setIsClient] = useState(false);
+
+    useEffect(() => {
+        setIsClient(true);
+    }, []);
   
     return (
       <div className="flex items-center space-x-4 p-3 hover:bg-secondary/50 rounded-lg transition-colors">
@@ -247,7 +252,7 @@ const TaskItem = ({ item, onToggle, onDelete }: { item: Reminder | ServiceAlert,
           </label>
           <div className="flex items-center text-sm text-muted-foreground">
             {Icon && <Icon className="mr-1.5 h-3.5 w-3.5" />}
-            <span>{format(item.date, 'PPP')}</span>
+            {isClient ? <span>{format(item.date, 'PPP')}</span> : <span>...</span>}
           </div>
         </div>
         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onDelete(item.id)}>
@@ -261,6 +266,11 @@ export default function TaskManager() {
   const { reminders, serviceAlerts, toggleReminder, deleteReminder, toggleServiceAlert, deleteServiceAlert } = useAppContext();
   const [reminderFormOpen, setReminderFormOpen] = useState(false);
   const [alertFormOpen, setAlertFormOpen] = useState(false);
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   return (
     <section id="tasks">
@@ -297,7 +307,7 @@ export default function TaskManager() {
                 </Dialog>
               </div>
               <div className="space-y-2">
-                {reminders.length > 0 ? (
+                {isClient && reminders.length > 0 ? (
                   reminders.sort((a,b) => a.date.getTime() - b.date.getTime()).map(item => <TaskItem key={item.id} item={item} onToggle={toggleReminder} onDelete={deleteReminder} />)
                 ) : (
                   <p className="text-muted-foreground text-center py-8">No reminders yet.</p>
@@ -322,7 +332,7 @@ export default function TaskManager() {
                 </Dialog>
               </div>
               <div className="space-y-2">
-                {serviceAlerts.length > 0 ? (
+                {isClient && serviceAlerts.length > 0 ? (
                   serviceAlerts.sort((a,b) => a.date.getTime() - b.date.getTime()).map(item => <TaskItem key={item.id} item={item} onToggle={toggleServiceAlert} onDelete={deleteServiceAlert} />)
                 ) : (
                   <p className="text-muted-foreground text-center py-8">No service alerts yet.</p>
